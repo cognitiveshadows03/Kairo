@@ -1,0 +1,5 @@
+# Copy this file to "local.properties" and point sdk.dir at your Android SDK.
+# Android Studio can also generate this automatically on first Gradle sync.
+# sdk.dir=/Users/you/Library/Android/sdk
+# sdk.dir=C:\\Users\\you\\AppData\\Local\\Android\\Sdk
+# sdk.dir=/home/you/Android/Sdk

@@ -1,0 +1,12 @@
+{
+  "mccMnc": "310260",
+  "operatorName": "Fake Carrier",
+  "simCountryIso": "us",
+  "subscriberId": "310260000000000",
+  "simSerialNumber": "89012600000000000000",
+  "line1Number": "+10000000000",
+  "networkOperator": "310260",
+  "networkOperatorName": "Fake Carrier",
+  "networkCountryIso": "us",
+  "simState": 5
+}
