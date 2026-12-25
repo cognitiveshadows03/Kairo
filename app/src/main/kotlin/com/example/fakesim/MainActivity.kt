@@ -115,7 +115,8 @@ fun DashboardScreen(gate: ShizukuGate) {
                     style = MaterialTheme.typography.bodySmall
                 )
                 Button(onClick = {
-                    val fake = FakeTelephonyManager(context, profile, enabled)
+                    val tm = context.getSystemService(android.content.Context.TELEPHONY_SERVICE) as android.telephony.TelephonyManager
+                    val fake = FakeTelephonyManager(tm, profile, enabled)
                     val msg = "simState=${fake.simState}  hasIccCard=${fake.hasIccCard()}  " +
                         "operator=${fake.simOperatorName}  imsi=${fake.subscriberId}"
                     android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()

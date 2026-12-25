@@ -1,52 +1,50 @@
 package com.example.fakesim.model
 
-import android.content.Context
 import android.telephony.TelephonyManager
 
 /**
- * Proof-of-concept override. Subclassing TelephonyManager lets OUR app see a fake
- * SIM when it calls these getters.
+ * Proof-of-concept override. Wraps a real TelephonyManager and returns fake values
+ * when enabled. (TelephonyManager cannot be subclassed from the public SDK, so this
+ * is a delegating wrapper instead.)
  *
  * IMPORTANT: This only affects code that uses THIS object. It cannot change what
- * other apps see — Android serves those from the system telephony service. To fool
- * an unmodified third-party app, patch its APK with patcher/patch_sim.py.
+ * other apps see; for that, patch the target APK with patcher/patch_sim.py.
  */
 class FakeTelephonyManager(
-    context: Context,
+    private val real: TelephonyManager,
     private val profile: FakeSimProfile,
     private val enabled: Boolean = true
-) : TelephonyManager(context) {
+) {
+    val simState: Int
+        get() = if (enabled) profile.simState else real.simState
 
-    override fun getSimState(): Int =
-        if (enabled) profile.simState else super.getSimState()
+    fun hasIccCard(): Boolean =
+        if (enabled) true else real.hasIccCard()
 
-    override fun hasIccCard(): Boolean =
-        if (enabled) true else super.hasIccCard()
+    val simOperator: String?
+        get() = if (enabled) profile.mccMnc else real.simOperator
 
-    override fun getSimOperator(): String =
-        if (enabled) profile.mccMnc else super.getSimOperator()
+    val simOperatorName: String?
+        get() = if (enabled) profile.operatorName else real.simOperatorName
 
-    override fun getSimOperatorName(): String =
-        if (enabled) profile.operatorName else super.getSimOperatorName()
+    val simCountryIso: String?
+        get() = if (enabled) profile.simCountryIso else real.simCountryIso
 
-    override fun getSimCountryIso(): String =
-        if (enabled) profile.simCountryIso else super.getSimCountryIso()
+    val subscriberId: String?
+        get() = if (enabled) profile.subscriberId else real.subscriberId
 
-    override fun getSubscriberId(): String? =
-        if (enabled) profile.subscriberId else super.getSubscriberId()
+    val simSerialNumber: String?
+        get() = if (enabled) profile.simSerialNumber else real.simSerialNumber
 
-    override fun getSimSerialNumber(): String? =
-        if (enabled) profile.simSerialNumber else super.getSimSerialNumber()
+    val line1Number: String?
+        get() = if (enabled) profile.line1Number else real.line1Number
 
-    override fun getLine1Number(): String? =
-        if (enabled) profile.line1Number else super.getLine1Number()
+    val networkOperator: String?
+        get() = if (enabled) profile.networkOperator else real.networkOperator
 
-    override fun getNetworkOperator(): String =
-        if (enabled) profile.networkOperator else super.getNetworkOperator()
+    val networkOperatorName: String?
+        get() = if (enabled) profile.networkOperatorName else real.networkOperatorName
 
-    override fun getNetworkOperatorName(): String =
-        if (enabled) profile.networkOperatorName else super.getNetworkOperatorName()
-
-    override fun getNetworkCountryIso(): String =
-        if (enabled) profile.networkCountryIso else super.getNetworkCountryIso()
+    val networkCountryIso: String?
+        get() = if (enabled) profile.networkCountryIso else real.networkCountryIso
 }
