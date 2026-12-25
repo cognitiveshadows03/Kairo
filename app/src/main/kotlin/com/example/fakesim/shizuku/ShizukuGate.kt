@@ -48,25 +48,36 @@ class ShizukuGate {
 
     fun isReady(): Boolean = state == ShizukuState.RUNNING_PERM
 
+    private var pendingCallback: ((Boolean) -> Unit)? = null
+
+    private val permissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+        if (requestCode == PERM_CODE) {
+            updateState()
+            pendingCallback?.invoke(grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED)
+            pendingCallback = null
+        }
+    }
+
     /** Requests permission; the callback fires once with the grant result. */
     fun requestPermission(onResult: (granted: Boolean) -> Unit) {
         if (!safePing()) {
             onResult(false)
             return
         }
-        Shizuku.requestPermission(PERM_CODE, object : Shizuku.IRequestPermissionResultListener {
-            override fun onRequestPermissionResult(code: Int, granted: Boolean) {
-                if (code == PERM_CODE) {
-                    updateState()
-                    onResult(granted)
-                }
-            }
-        })
+        pendingCallback = onResult
+        try {
+            Shizuku.addRequestPermissionResultListener(permissionListener)
+            Shizuku.requestPermission(PERM_CODE)
+        } catch (_: Throwable) {
+            pendingCallback = null
+            onResult(false)
+        }
     }
 
     fun destroy() {
         try { Shizuku.removeBinderReceivedListener(binderReceived) } catch (_: Throwable) {}
         try { Shizuku.removeBinderDeadListener(binderDead) } catch (_: Throwable) {}
+        try { Shizuku.removeRequestPermissionResultListener(permissionListener) } catch (_: Throwable) {}
     }
 
     private fun safePing(): Boolean = try {

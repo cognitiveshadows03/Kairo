@@ -39,7 +39,7 @@ android {
     }
 
     composeOptions {
-        kotlinCompilerExtensionVersion = "1.9.22"
+        kotlinCompilerExtensionVersion = "1.5.10"
     }
 
     packaging {
