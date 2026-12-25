@@ -1,4 +1,4 @@
-package com.example.fakesim.model
+package com.kairo.app.model
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -53,7 +53,7 @@ data class FakeSimProfile(
 }
 
 object ProfileStore {
-    private const val PREFS = "fakesim"
+    private const val PREFS = "kairo"
     private const val KEY_PROFILE = "profile"
     private const val KEY_ENABLED = "enabled"
 

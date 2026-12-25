@@ -3,16 +3,33 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Optional release signing: active only when RELEASE_KEYSTORE_FILE points at a
+// keystore (locally) or the CI workflow decodes a RELEASE_KEYSTORE_BASE64 secret
+// into one. When unset, release builds stay unsigned and CI falls back to a
+// debug-signed APK. See the "Signing" section in README.md.
+val releaseKeystoreFile = System.getenv("RELEASE_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+
 android {
-    namespace = "com.example.fakesim"
+    namespace = "com.kairo.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.fakesim"
+        applicationId = "com.kairo.app"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            if (releaseKeystoreFile != null) {
+                storeFile = file(releaseKeystoreFile)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -22,6 +39,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (releaseKeystoreFile != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

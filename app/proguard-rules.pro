@@ -4,4 +4,4 @@
 -keep class com.android.internal.telephony.ITelephony { *; }
 
 # The fake TelephonyManager subclass is instantiated normally, but keep it safe.
--keep class com.example.fakesim.model.FakeTelephonyManager { *; }
+-keep class com.kairo.app.model.FakeTelephonyManager { *; }

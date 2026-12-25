@@ -1,4 +1,4 @@
-package com.example.fakesim.telephony
+package com.kairo.app.telephony
 
 import android.content.Context
 import android.telephony.TelephonyManager

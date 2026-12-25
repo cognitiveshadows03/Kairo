@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FakeSIM"
+rootProject.name = "Kairo"
 include(":app")

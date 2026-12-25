@@ -1,4 +1,4 @@
-package com.example.fakesim.shizuku
+package com.kairo.app.shizuku
 
 import rikka.shizuku.Shizuku
 import rikka.shizuku.Shizuku.OnBinderDeadListener

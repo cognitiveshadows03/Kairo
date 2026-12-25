@@ -9,5 +9,10 @@
 .cxx
 local.properties
 
+# Release signing keystores — never commit these
+*.keystore
+*.jks
+
 # Gradle wrapper jar/cache generated in CI
 .gradle/
+

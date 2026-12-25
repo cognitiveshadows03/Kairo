@@ -1,4 +1,4 @@
-package com.example.fakesim.ui
+package com.kairo.app.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.example.fakesim.model.FakeSimProfile
-import com.example.fakesim.model.ProfileStore
+import com.kairo.app.model.FakeSimProfile
+import com.kairo.app.model.ProfileStore
 import java.io.File
 
 @Composable
@@ -54,7 +54,7 @@ fun ProfileEditorScreen() {
 
         Button(onClick = {
             val dir = context.getExternalFilesDir(null) ?: context.filesDir
-            val f = File(dir, "fakesim_profile.json")
+            val f = File(dir, "kairo_profile.json")
             f.writeText(p.toJson())
             Toast.makeText(context, "Exported: ${f.absolutePath}", Toast.LENGTH_LONG).show()
         }) { Text("Export JSON (for patcher)") }

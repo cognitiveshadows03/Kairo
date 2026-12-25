@@ -1,4 +1,4 @@
-package com.example.fakesim
+package com.kairo.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -34,13 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.example.fakesim.model.FakeSimProfile
-import com.example.fakesim.model.FakeTelephonyManager
-import com.example.fakesim.model.ProfileStore
-import com.example.fakesim.shizuku.ShizukuGate
-import com.example.fakesim.shizuku.ShizukuState
-import com.example.fakesim.ui.ProfileEditorScreen
-import com.example.fakesim.ui.RealTelephonyScreen
+import com.kairo.app.model.FakeSimProfile
+import com.kairo.app.model.FakeTelephonyManager
+import com.kairo.app.model.ProfileStore
+import com.kairo.app.shizuku.ShizukuGate
+import com.kairo.app.shizuku.ShizukuState
+import com.kairo.app.ui.ProfileEditorScreen
+import com.kairo.app.ui.RealTelephonyScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
