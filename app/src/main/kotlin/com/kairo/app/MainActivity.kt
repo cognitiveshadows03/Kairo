@@ -111,7 +111,7 @@ fun DashboardScreen(gate: ShizukuGate) {
                 }
                 Text(
                     "This only changes what THIS app sees via FakeTelephonyManager. " +
-                        "To fool another app, patch its APK with patcher/patch_sim.py.",
+                        "To fool another app, patch its smali with Kairo Patcher or patcher/patch_sim.py.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Button(onClick = {
@@ -133,6 +133,15 @@ private fun ShizukuStatusCard(gate: ShizukuGate) {
     val context = LocalContext.current
     var state by remember { mutableStateOf(gate.state) }
 
+    // Keep the UI in sync when the binder arrives/dies or permission changes,
+    // even if that happens after first composition (gate.state is a plain var,
+    // so without this callback the card would keep showing a stale state).
+    DisposableEffect(gate) {
+        gate.onStateChanged = { state = it }
+        state = gate.state
+        onDispose { gate.onStateChanged = null }
+    }
+
     LaunchedEffect(Unit) {
         gate.updateState()
         state = gate.state
@@ -151,9 +160,13 @@ private fun ShizukuStatusCard(gate: ShizukuGate) {
             if (state != ShizukuState.RUNNING_PERM) {
                 Button(onClick = {
                     gate.requestPermission { granted ->
-                        state = if (granted) ShizukuState.RUNNING_PERM else ShizukuState.RUNNING_NO_PERM
+                        state = gate.state
                         if (!granted) {
-                            android.widget.Toast.makeText(context, "Permission denied", android.widget.Toast.LENGTH_SHORT).show()
+                            val msg = if (gate.state == ShizukuState.NOT_RUNNING)
+                                "Shizuku not running — start it first"
+                            else
+                                "Permission denied"
+                            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     }
                 }) {

@@ -31,8 +31,8 @@ jobs:
         run: gradle wrapper --gradle-version 8.7
 
       # Optional release signing: only runs when the RELEASE_KEYSTORE_BASE64
-      # repo secret is set. Without it the build falls back to assembleDebug,
-      # which Android signs automatically with the debug key.
+      # repo secret is set. Without it, release APKs are built unsigned
+      # (app-release-unsigned.apk — not installable) and labeled as such.
       - name: Decode release keystore (if configured)
         if: ${{ env.HAS_RELEASE_KEYSTORE == 'true' }}
         env:
@@ -42,45 +42,80 @@ jobs:
           echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           echo "Release signing configured: keystore decoded."
 
-      - name: Build APK
+      - name: Build APKs (debug + release, both apps)
         id: build
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          if [ -n "${RELEASE_KEYSTORE_FILE:-}" ]; then
-            echo "Building signed release APK..."
-            ./gradlew :app:assembleRelease --no-daemon
-            echo "artifact_name=kairo-release" >> "$GITHUB_OUTPUT"
+          ./gradlew :app:assembleDebug :app:assembleRelease \
+                    :patcher-app:assembleDebug :patcher-app:assembleRelease \
+                    --no-daemon
+          # Release artifact names reflect whether the release build got signed.
+          if ls app/build/outputs/apk/release/*-unsigned.apk >/dev/null 2>&1; then
+            echo "release_name=kairo-release-unsigned" >> "$GITHUB_OUTPUT"
           else
-            echo "No release keystore secret configured; building debug-signed APK..."
-            ./gradlew :app:assembleDebug --no-daemon
-            echo "artifact_name=kairo-debug" >> "$GITHUB_OUTPUT"
+            echo "release_name=kairo-release" >> "$GITHUB_OUTPUT"
+          fi
+          if ls patcher-app/build/outputs/apk/release/*-unsigned.apk >/dev/null 2>&1; then
+            echo "patcher_release_name=kairo-patcher-release-unsigned" >> "$GITHUB_OUTPUT"
+          else
+            echo "patcher_release_name=kairo-patcher-release" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Verify APK signature
+      - name: Verify APK signatures
         run: |
-          APK="$(find app/build/outputs/apk -name '*.apk' ! -name '*-unsigned.apk' | sort | head -n 1)"
-          if [ -z "$APK" ]; then
-            echo "::error::No signed APK found under app/build/outputs/apk"
-            find app/build/outputs/apk -type f || true
-            exit 1
-          fi
-          echo "Verifying signature of $APK"
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)"
           if [ -z "$APKSIGNER" ]; then
             echo "::error::apksigner not found under $SDK_ROOT/build-tools"
             exit 1
           fi
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          verify_apk() {
+            echo "Verifying signature of $1"
+            "$APKSIGNER" verify --verbose --print-certs "$1"
+          }
+          # Debug APKs are always signed (with the Android debug key).
+          verify_apk app/build/outputs/apk/debug/app-debug.apk
+          verify_apk patcher-app/build/outputs/apk/debug/patcher-app-debug.apk
+          # Release APKs: verify when signed; warn (don't fail) when unsigned.
+          for APK in app/build/outputs/apk/release/*.apk patcher-app/build/outputs/apk/release/*.apk; do
+            [ -e "$APK" ] || continue
+            case "$APK" in
+              *-unsigned.apk)
+                echo "::warning::$APK is unsigned (no RELEASE_KEYSTORE_BASE64 secret) - not installable. Add the release-signing repo secrets to sign release builds."
+                ;;
+              *)
+                verify_apk "$APK"
+                ;;
+            esac
+          done
 
-      - name: Upload APK
+      - name: Upload Kairo debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.build.outputs.artifact_name }}
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
+          name: kairo-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Kairo release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build.outputs.release_name }}
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload Kairo Patcher debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kairo-patcher-debug
+          path: patcher-app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Kairo Patcher release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build.outputs.patcher_release_name }}
+          path: patcher-app/build/outputs/apk/release/*.apk
           if-no-files-found: error

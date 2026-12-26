@@ -26,13 +26,20 @@
             </intent-filter>
         </activity>
 
-        <!-- Shizuku provider (from dev.rikka.shizuku:provider). -->
+        <!-- Shizuku provider (from dev.rikka.shizuku:provider).
+             Per the library's manifest contract: exported MUST be true
+             (ShizukuProvider.attachInfo throws otherwise — the shell-side
+             server calls it via ContentResolver), multiprocess must be
+             false, and NO android:process attribute: the provider has to
+             run in the main process or the binder is delivered to the
+             wrong process and Shizuku APIs never become usable. The
+             INTERACT_ACROSS_USERS_FULL permission restricts callers to
+             the shell (Shizuku server) and this app itself. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
-            android:exported="false"
+            android:exported="true"
             android:multiprocess="false"
-            android:process=":shizuku"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
     </application>
 </manifest>

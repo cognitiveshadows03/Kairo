@@ -4,6 +4,17 @@ The Shizuku app in `../app` only changes what *our own* app sees. To make a spec
 third-party app believe a SIM is inserted, we patch **its** decoded APK so every
 `TelephonyManager`/`SubscriptionManager` call site returns a fake value.
 
+## On-device alternative — Kairo Patcher app
+
+The separate **Kairo Patcher** Android app (`../patcher-app/`,
+`com.kairo.patcher`) applies the same patching rules on the phone:
+decode the target APK with apktool on a PC (step 2 below), copy the decoded
+folder to the phone, open Kairo Patcher, pick that folder as input and a
+folder as output (or the same folder to patch in place), enter the fake SIM
+profile values, and tap **Patch smali**. Then rebuild and sign on a PC
+(steps 4–6 below). The Python script remains the source of truth — keep
+`SimPatcher.kt`'s spec list in sync with `PATCH_SPECS` here.
+
 ## Prerequisites (on your PC)
 - `apktool` — https://apktool.org
 - `apksigner` (ships with Android build-tools) **or** `uber-apk-signer.jar`

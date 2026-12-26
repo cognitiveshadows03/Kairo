@@ -62,6 +62,13 @@ phone (you only need a PC to patch + sign the APK).
 
 ## Part 2 — Patch the target app (no root on device)
 
+**On-device option:** the separate **Kairo Patcher** app (`patcher-app/`,
+applicationId `com.kairo.patcher`) performs the smali-patching step (step 3
+below, same rules as `patcher/patch_sim.py`) on the phone: decode with
+apktool on a PC, copy the decoded folder to the phone, pick it (and an
+output folder) in Kairo Patcher, and tap **Patch smali**. Rebuilding and
+signing the APK (steps 4–6) still happen on a PC.
+
 You need **apktool** + **apksigner** (or `uber-apk-signer.jar`) on your PC.
 
 ```bash
@@ -134,10 +141,14 @@ constant:
   | `RELEASE_KEY_ALIAS` | `RELEASE_KEY_ALIAS` |
   | `RELEASE_KEY_PASSWORD` | `RELEASE_KEY_PASSWORD` |
 
-  When `RELEASE_KEYSTORE_BASE64` is set, the workflow decodes it, builds
-  **and signs** the release APK, verifies the signature, and uploads it as
-  `kairo-release`; otherwise it falls back to the signed debug APK
-  (`kairo-debug`). Never commit a keystore — `*.keystore`/`*.jks` are gitignored.
+  The workflow always builds debug **and** release APKs for both apps
+  (`:app` and `:patcher-app`) and uploads four artifacts:
+  `kairo-debug`, `kairo-release`, `kairo-patcher-debug` and
+  `kairo-patcher-release`. Release artifacts are signed (and verified with
+  `apksigner`) only when `RELEASE_KEYSTORE_BASE64` is set; without it they
+  are uploaded as `kairo-release-unsigned` /
+  `kairo-patcher-release-unsigned` and are **not installable**. Never commit
+  a keystore — `*.keystore`/`*.jks` are gitignored.
 
 ## Project layout
 ```
@@ -154,6 +165,10 @@ kairo/
 │           ├── model/FakeSimProfile.kt
 │           ├── model/FakeTelephonyManager.kt
 │           └── ui/{Dashboard,ProfileEditor,RealTelephony}Screen.kt
+├── patcher-app/              # Kairo Patcher Android app (on-device smali patcher)
+│   └── src/main/kotlin/com/kairo/patcher/
+│       ├── MainActivity.kt   # SAF folder pickers + patch UI/log
+│       └── SimPatcher.kt     # Kotlin port of patch_sim.py's patching rules
 ├── patcher/
 │   ├── patch_sim.py          # smali patcher
 │   ├── default_profile.json  # default fake SIM values

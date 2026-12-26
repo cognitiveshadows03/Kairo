@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Kairo"
-include(":app")
+include(":app", ":patcher-app")
