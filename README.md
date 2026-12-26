@@ -125,30 +125,31 @@ constant:
 
 ## Signing
 
-- **CI debug APK** (`assembleDebug`): signed automatically with the standard
-  Android *debug* key. Installable, but each fresh CI runner generates a new
-  debug key, so consecutive CI debug APKs have different signatures (uninstall
-  before installing a newer CI build). The workflow verifies the uploaded APK
-  with `apksigner verify`.
-- **Release APK** (`assembleRelease`): **unsigned by default** — Android
-  refuses to install an unsigned APK. To sign release builds, set these
-  env vars (locally) or GitHub repo secrets (in CI):
+CI builds **release APKs only** (no debug artifacts) for both apps
+(`:app` and `:patcher-app`) and uploads two artifacts:
+`kairo-release` and `kairo-patcher-release`. Both are signed with the
+project release keystore and verified with `apksigner verify` in CI, so
+successive CI builds share one signature and install as updates.
 
-  | Env var (local) | GitHub secret (CI) |
-  |---|---|
-  | `RELEASE_KEYSTORE_FILE` | `RELEASE_KEYSTORE_BASE64` (base64-encoded `.keystore`/`.jks`) |
-  | `RELEASE_KEYSTORE_PASSWORD` | `RELEASE_KEYSTORE_PASSWORD` |
-  | `RELEASE_KEY_ALIAS` | `RELEASE_KEY_ALIAS` |
-  | `RELEASE_KEY_PASSWORD` | `RELEASE_KEY_PASSWORD` |
+Release signing is wired through env vars (locally) / GitHub repo secrets
+(in CI), consumed by the `release` signingConfig in each module's
+`build.gradle.kts`:
 
-  The workflow always builds debug **and** release APKs for both apps
-  (`:app` and `:patcher-app`) and uploads four artifacts:
-  `kairo-debug`, `kairo-release`, `kairo-patcher-debug` and
-  `kairo-patcher-release`. Release artifacts are signed (and verified with
-  `apksigner`) only when `RELEASE_KEYSTORE_BASE64` is set; without it they
-  are uploaded as `kairo-release-unsigned` /
-  `kairo-patcher-release-unsigned` and are **not installable**. Never commit
-  a keystore — `*.keystore`/`*.jks` are gitignored.
+| Env var (local) | GitHub secret (CI) |
+|---|---|
+| `RELEASE_KEYSTORE_FILE` | `RELEASE_KEYSTORE_BASE64` (base64-encoded `.keystore`/`.jks`) |
+| `RELEASE_KEYSTORE_PASSWORD` | `RELEASE_KEYSTORE_PASSWORD` |
+| `RELEASE_KEY_ALIAS` | `RELEASE_KEY_ALIAS` |
+| `RELEASE_KEY_PASSWORD` | `RELEASE_KEY_PASSWORD` |
+
+The keystore + secrets were set up for this repo on 2026-12-26 (alias
+`kairo`). A backup copy lives **outside git** in the gitignored
+`release-signing-backup/` folder next to this README (`kairo-release.keystore`
++ `RELEASE_SIGNING_INFO.txt` with the passwords) — keep it offline and safe;
+losing it means future updates must use a new key (users uninstall first).
+Never commit a keystore — `*.keystore`/`*.jks`/`release-signing-backup/` are
+gitignored. If the secrets are ever removed, CI still builds release APKs
+but they come out unsigned (`kairo-release-unsigned`, not installable).
 
 ## Project layout
 ```

@@ -30,9 +30,12 @@ jobs:
       - name: Generate Gradle wrapper
         run: gradle wrapper --gradle-version 8.7
 
-      # Optional release signing: only runs when the RELEASE_KEYSTORE_BASE64
-      # repo secret is set. Without it, release APKs are built unsigned
-      # (app-release-unsigned.apk — not installable) and labeled as such.
+      # Release signing: decodes the project release keystore from the
+      # RELEASE_KEYSTORE_BASE64 repo secret (see README "Signing"). The
+      # build.gradle.kts signingConfigs pick it up via RELEASE_KEYSTORE_FILE.
+      # If the secret is ever removed, release APKs fall back to unsigned
+      # (labeled *-unsigned below, not installable) — there are no debug
+      # artifacts anymore.
       - name: Decode release keystore (if configured)
         if: ${{ env.HAS_RELEASE_KEYSTORE == 'true' }}
         env:
@@ -42,17 +45,15 @@ jobs:
           echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           echo "Release signing configured: keystore decoded."
 
-      - name: Build APKs (debug + release, both apps)
+      - name: Build release APKs (both apps)
         id: build
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          ./gradlew :app:assembleDebug :app:assembleRelease \
-                    :patcher-app:assembleDebug :patcher-app:assembleRelease \
-                    --no-daemon
-          # Release artifact names reflect whether the release build got signed.
+          ./gradlew :app:assembleRelease :patcher-app:assembleRelease --no-daemon
+          # Artifact names reflect whether the release builds got signed.
           if ls app/build/outputs/apk/release/*-unsigned.apk >/dev/null 2>&1; then
             echo "release_name=kairo-release-unsigned" >> "$GITHUB_OUTPUT"
           else
@@ -72,45 +73,24 @@ jobs:
             echo "::error::apksigner not found under $SDK_ROOT/build-tools"
             exit 1
           fi
-          verify_apk() {
-            echo "Verifying signature of $1"
-            "$APKSIGNER" verify --verbose --print-certs "$1"
-          }
-          # Debug APKs are always signed (with the Android debug key).
-          verify_apk app/build/outputs/apk/debug/app-debug.apk
-          verify_apk patcher-app/build/outputs/apk/debug/patcher-app-debug.apk
-          # Release APKs: verify when signed; warn (don't fail) when unsigned.
           for APK in app/build/outputs/apk/release/*.apk patcher-app/build/outputs/apk/release/*.apk; do
             [ -e "$APK" ] || continue
             case "$APK" in
               *-unsigned.apk)
-                echo "::warning::$APK is unsigned (no RELEASE_KEYSTORE_BASE64 secret) - not installable. Add the release-signing repo secrets to sign release builds."
+                echo "::warning::$APK is unsigned (no RELEASE_KEYSTORE_BASE64 secret) - not installable. Restore the release-signing repo secrets (see README)."
                 ;;
               *)
-                verify_apk "$APK"
+                echo "Verifying signature of $APK"
+                "$APKSIGNER" verify --verbose --print-certs "$APK"
                 ;;
             esac
           done
-
-      - name: Upload Kairo debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: kairo-debug
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
 
       - name: Upload Kairo release APK
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.build.outputs.release_name }}
           path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-
-      - name: Upload Kairo Patcher debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: kairo-patcher-debug
-          path: patcher-app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: Upload Kairo Patcher release APK
