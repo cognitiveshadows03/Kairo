@@ -9,6 +9,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # secrets.* is not allowed in step-level `if:` expressions, so surface a
+    # boolean flag here (job-level env may reference secrets) and gate on env.
+    env:
+      HAS_RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -30,7 +34,7 @@ jobs:
       # repo secret is set. Without it the build falls back to assembleDebug,
       # which Android signs automatically with the debug key.
       - name: Decode release keystore (if configured)
-        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_RELEASE_KEYSTORE == 'true' }}
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
